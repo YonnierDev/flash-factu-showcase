@@ -62,11 +62,13 @@ flowchart LR
   Meta --> WA
 ```
 
-### Capturas del POS (modo demo, datos ficticios)
+### Capturas (datos ficticios)
 
 ![Inicio de sesión del POS en modo demo](capturas/pos-login.png)
 
 ![Venta en el POS: búsqueda, total, recibido y vuelto](capturas/pos-venta.png)
+
+![Panel de administración: productos de una empresa de prueba](capturas/admin-productos.png)
 
 ### Cómo lo construyo
 
@@ -136,11 +138,13 @@ Deployed on my own server since March 2026, with automatic TLS.
 
 See the two diagrams in the Spanish section above: the invoicing pipeline (API, job queue, XML, signature, DIAN, PDF, email) and the WhatsApp flow (Meta webhook, n8n, PostgreSQL, language model).
 
-### POS screenshots (demo mode, fictional data)
+### Screenshots (fictional data)
 
 ![POS login in demo mode](capturas/pos-login.png)
 
 ![A sale in the POS: search, total, amount received and change](capturas/pos-venta.png)
+
+![Admin panel: products of a test company](capturas/admin-productos.png)
 
 ### How I build it
 
