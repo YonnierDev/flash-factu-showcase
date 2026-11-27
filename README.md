@@ -70,7 +70,7 @@ flowchart LR
 
 ### Cómo lo construyo
 
-Flash Factu empezó en marzo de 2026, cuando contraté el servidor, compré el dominio y empecé a montar la arquitectura, que sigue mejorando. Lo desarrollo con asistentes de IA para programar: modelos con ventanas de contexto grandes, conectores y MCP, manejo de terminal y git asistido, de forma manual o autónoma. Quien decide es el código y no el asistente: reviso los cambios y los respaldo con pruebas antes de cada despliegue.
+Flash Factu empezó en marzo de 2026, cuando contraté el servidor, compré el dominio y empecé a montar la arquitectura, que sigue mejorando. Lo desarrollo con asistentes de IA para programar: modelos con ventanas de contexto grandes, conectores y MCP, manejo de terminal y git asistido, de forma manual o autónoma. El asistente propone y yo decido: reviso cada cambio y las pruebas lo validan antes de cada despliegue.
 
 ### Decisiones técnicas que me importan
 
@@ -144,7 +144,7 @@ See the two diagrams in the Spanish section above: the invoicing pipeline (API, 
 
 ### How I build it
 
-Flash Factu started in March 2026, when I got the server, bought the domain and began setting up the architecture, which keeps improving. I develop it with AI coding assistants: large-context models, connectors and MCP, terminal access and assisted git, in manual or autonomous mode. The code decides, not the assistant: I review the changes and back them with tests before every deployment.
+Flash Factu started in March 2026, when I got the server, bought the domain and began setting up the architecture, which keeps improving. I develop it with AI coding assistants: large-context models, connectors and MCP, terminal access and assisted git, in manual or autonomous mode. The assistant proposes and I decide: I review every change and tests validate it before every deployment.
 
 ### Engineering decisions I care about
 
