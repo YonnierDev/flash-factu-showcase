@@ -1,7 +1,7 @@
 # Flash Factu
 
-**Facturación electrónica, punto de venta y asistente de citas por WhatsApp con IA, hechos para el comercio en Colombia.**
-*Electronic invoicing, point of sale and an AI appointment assistant on WhatsApp, built for small businesses in Colombia.*
+**Dos productos para negocios en Colombia: punto de venta con facturación para los que venden productos, y agenda por WhatsApp con IA para los que atienden con cita.**
+*Two products for businesses in Colombia: point of sale with invoicing for those that sell products, and AI appointments on WhatsApp for those that work by appointment.*
 
 Producto propio, diseñado y desarrollado de punta a punta por mí: API, base de datos, colas de trabajo, frontends, despliegue y operación.
 *A product of my own, designed and built end to end by me: API, database, job queues, frontends, deployment and operations.*
@@ -19,10 +19,27 @@ Producto propio, diseñado y desarrollado de punta a punta por mí: API, base de
 
 ### Qué es
 
-Dos servicios sobre una misma plataforma:
+Dos productos independientes, cada uno para un tipo de negocio:
 
-1. **Facturación electrónica DIAN y punto de venta (POS).** Genera facturas, notas crédito y notas débito en el formato UBL 2.1 de la DIAN, las firma digitalmente (XAdES-EPES, con la política de firma de la DIAN), incluye el cliente SOAP para enviarlas, genera el PDF y lo entrega por correo. Incluye un POS web para computador, tablet y celular (búsqueda por código de barras, báscula digital, efectivo, tarjetas, Nequi, Bre-B y transferencia, pago combinado, cierre de turno con arqueo e impresión en papel de 58 y 80 mm) y un módulo de inventario. Se ofrece en dos planes: con facturación electrónica, o un **plan básico** para negocios que no están obligados a facturar, que entrega un comprobante interno.
-2. **Agenda: asistente virtual por WhatsApp.** Atiende a los clientes de un negocio (peluquerías, barberías y similares), responde con la información del negocio y agenda, mueve y cancela citas, con un modelo de IA que redacta pero **nunca decide por sí solo**. Incluye un **panel web para el dueño** (chats en los que puede responder él mismo, agenda, avisos de clientes que esperan respuesta y consumo del plan) y un **panel interno para el equipo** (alta de negocios, planes y cupos, y soporte).
+| | 1. Punto de venta y facturación | 2. Agenda por WhatsApp |
+| :-- | :-- | :-- |
+| **Para quién** | Negocios que **venden productos**: tiendas, supertiendas, misceláneas | Negocios que **atienden con cita**: salones de belleza, uñas, barberías y similares |
+| **Qué resuelve** | Cobrar rápido, controlar la caja y el inventario, y facturar | Responder a los clientes y llenar la agenda sin cruces |
+| **Dónde se usa** | Web: computador, tablet y celular | Solo WhatsApp por ahora, con un mini CRM web para el dueño |
+
+#### 1. Punto de venta y facturación
+
+- **Caja:** código de barras, báscula digital, efectivo, tarjetas, Nequi, Bre-B y transferencia, pago combinado, cierre de turno con arqueo e impresión en papel de 58 y 80 mm.
+- **Negocio:** inventario, clientes, reportes de ventas y varias cajas.
+- **Con facturación electrónica:** genera facturas, notas crédito y notas débito en el formato UBL 2.1 de la DIAN, las firma digitalmente (XAdES-EPES, con la política de firma de la DIAN), incluye el cliente SOAP para enviarlas, genera el PDF y lo entrega por correo.
+- **Plan básico:** para negocios que no están obligados a facturar. Entrega un comprobante interno, que no es factura ni se envía a la DIAN.
+
+#### 2. Agenda por WhatsApp
+
+- **Atiende al cliente:** responde con la información del negocio y agenda, mueve y cancela citas. Un modelo de IA redacta, pero **nunca decide por sí solo**.
+- **Conoce los tiempos:** cada servicio tiene su duración y cada profesional su horario, así que solo ofrece espacios libres y no cruza citas.
+- **Mini CRM para el dueño:** chats en los que puede responder él mismo, agenda, ficha de cada cliente, avisos de quienes esperan respuesta y consumo del plan. También puede manejar la agenda escribiéndole al asistente desde su propio WhatsApp.
+- **Panel interno para el equipo:** alta de negocios, planes y cupos, y soporte.
 
 ### Estado
 
@@ -142,7 +159,7 @@ Los errores de negocio de la DIAN no se reintentan; los de red sí, con espera c
 - Privacidad por diseño: el texto de los mensajes se borra a los 30 días, y los datos de un negocio que termina se anonimizan a los 30 días.
 
 **El dueño y el asistente conviven en el mismo chat**
-- Cuando el dueño responde, desde el panel o desde su app de WhatsApp Business, el asistente se calla en esa conversación durante una ventana configurable.
+- Cuando el dueño responde desde el panel, el asistente se calla en esa conversación durante una ventana configurable.
 - Si el cliente queda esperando, al terminar la ventana el asistente **retoma solo**, avisa que retoma y usa todo el contexto, incluido lo que dijo el dueño. Antes de responder vuelve a comprobar en la base que nadie haya contestado, y varios mensajes seguidos producen una sola respuesta.
 - Lo que el asistente no alcanzó a atender queda marcado **"Sin responder"** en el panel.
 
@@ -187,10 +204,27 @@ Diseño de sistemas con requisitos regulatorios, integridad de datos, trabajo as
 
 ### What it is
 
-Two services on one platform:
+Two independent products, each for one kind of business:
 
-1. **Colombian e-invoicing (DIAN) and point of sale.** It generates invoices, credit notes and debit notes in the tax authority's UBL 2.1 format, signs them digitally (XAdES-EPES, with the tax authority's signature policy), includes the SOAP client to submit them, builds the PDF and emails it. It includes a web POS for computers, tablets and phones (barcode search, digital scale, cash, cards, Nequi, Bre-B and bank transfer, split payments, shift close with cash count, and printing on 58 and 80 mm paper) and an inventory module. It comes in two plans: with e-invoicing, or a **basic plan** for businesses that are not required to issue e-invoices, which produces an internal sales receipt.
-2. **Agenda: a WhatsApp virtual assistant.** It serves a business's customers (hair salons, barbershops and similar), answers with the business's own information and books, moves and cancels appointments. An AI model writes the replies but **never decides on its own**. It includes a **web panel for the business owner** (chats where the owner can reply directly, the appointment book, alerts for customers waiting for an answer and plan usage) and an **internal panel for my team** (onboarding businesses, plans and quotas, and support).
+| | 1. Point of sale and invoicing | 2. Appointments on WhatsApp (Agenda) |
+| :-- | :-- | :-- |
+| **Who it is for** | Businesses that **sell products**: grocery, convenience and general stores | Businesses that **work by appointment**: beauty salons, nail studios, barbershops and similar |
+| **What it solves** | Fast checkout, cash and stock control, and invoicing | Answering customers and filling the calendar without overlaps |
+| **Where it runs** | Web: computer, tablet and phone | WhatsApp only for now, with a small web CRM for the owner |
+
+#### 1. Point of sale and invoicing
+
+- **Register:** barcode search, digital scale, cash, cards, Nequi, Bre-B and bank transfer, split payments, shift close with cash count, and printing on 58 and 80 mm paper.
+- **Business:** inventory, customers, sales reports and several registers.
+- **With e-invoicing:** it generates invoices, credit notes and debit notes in the UBL 2.1 format of DIAN, Colombia's tax authority, signs them digitally (XAdES-EPES, with DIAN's signature policy), includes the SOAP client to submit them, builds the PDF and emails it.
+- **Basic plan:** for businesses that are not required to issue e-invoices. It produces an internal receipt, which is not an invoice and is not sent to the tax authority.
+
+#### 2. Appointments on WhatsApp (Agenda)
+
+- **Serves the customer:** answers with the business's own information and books, moves and cancels appointments. An AI model writes the replies but **never decides on its own**.
+- **Knows the timing:** every service has its duration and every staff member their hours, so it only offers free times and never overlaps appointments.
+- **Small CRM for the owner:** chats where the owner can reply directly, the calendar, each customer's record, alerts for customers waiting for an answer and plan usage. The owner can also run the calendar by writing to the assistant from their own WhatsApp.
+- **Internal panel for my team:** onboarding businesses, plans and quotas, and support.
 
 ### Status
 
@@ -278,7 +312,7 @@ Business errors from the tax authority are not retried; network errors are, with
 - Privacy by design: message text is deleted after 30 days, and a business's data is anonymized 30 days after it ends the service.
 
 **The owner and the assistant share the same chat**
-- When the owner replies, from the panel or from the WhatsApp Business app, the assistant stays quiet in that conversation for a configurable window.
+- When the owner replies from the panel, the assistant stays quiet in that conversation for a configurable window.
 - If the customer is left waiting, when the window ends the assistant **takes over on its own**, says so and uses the full context, including what the owner said. Before replying it checks the database again to make sure nobody answered, and several messages in a row produce a single reply.
 - Whatever the assistant could not handle is flagged **"Unanswered"** in the panel.
 
