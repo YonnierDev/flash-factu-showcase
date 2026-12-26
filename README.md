@@ -21,12 +21,12 @@ Producto propio, diseñado y desarrollado de punta a punta por mí: API, base de
 
 Dos servicios sobre una misma plataforma:
 
-1. **Facturación electrónica DIAN y punto de venta (POS).** Genera facturas, notas crédito y notas débito en el formato UBL 2.1 de la DIAN, las firma digitalmente (XAdES-BES), incluye el cliente SOAP para enviarlas, genera el PDF y lo entrega por correo. Incluye un POS web para cajas registradoras (búsqueda por código de barras, báscula digital, tres medios de pago, cierre de turno con arqueo) y un módulo de inventario.
+1. **Facturación electrónica DIAN y punto de venta (POS).** Genera facturas, notas crédito y notas débito en el formato UBL 2.1 de la DIAN, las firma digitalmente (XAdES-EPES, con la política de firma de la DIAN), incluye el cliente SOAP para enviarlas, genera el PDF y lo entrega por correo. Incluye un POS web para computador, tablet y celular (búsqueda por código de barras, báscula digital, efectivo, tarjetas, Nequi, Bre-B y transferencia, pago combinado, cierre de turno con arqueo e impresión en papel de 58 y 80 mm) y un módulo de inventario. Se ofrece en dos planes: con facturación electrónica, o un **plan básico** para negocios que no están obligados a facturar, que entrega un comprobante interno.
 2. **Agenda: asistente virtual por WhatsApp.** Atiende a los clientes de un negocio (peluquerías, barberías y similares), responde con la información del negocio y agenda, mueve y cancela citas, con un modelo de IA que redacta pero **nunca decide por sí solo**. Incluye un **panel web para el dueño** (chats en los que puede responder él mismo, agenda, avisos de clientes que esperan respuesta y consumo del plan) y un **panel interno para el equipo** (alta de negocios, planes y cupos, y soporte).
 
 ### Estado
 
-Desplegado en un servidor propio desde marzo de 2026, con TLS automático.
+Desplegado en un servidor propio desde marzo de 2026, con TLS automático. El plan básico, sin facturación electrónica, se publicó en diciembre de 2026.
 
 **En desarrollo activo:** estoy en proceso de habilitación ante la DIAN y en conversaciones con los primeros clientes, afinando el producto con esa retroalimentación.
 
@@ -39,8 +39,9 @@ flowchart LR
   POS[POS / Admin web] -->|API Key o JWT| API[API Fastify]
   API -->|INSERT factura + auditoría| DB[(PostgreSQL)]
   API -->|encola| Q[[pg-boss]]
+  API -->|"plan básico: comprobante interno, sin cola"| CV[Venta registrada]
   Q --> W1[Construir XML UBL 2.1]
-  W1 --> W2[Firmar XAdES-BES]
+  W1 --> W2[Firmar XAdES-EPES]
   W2 --> W3[Enviar a la DIAN SOAP]
   W3 --> W4[Generar PDF]
   W4 --> W5[Enviar por correo]
@@ -69,11 +70,19 @@ flowchart LR
 
 **Facturación y POS**
 
-![Inicio de sesión del POS en modo demo](capturas/pos-login.png)
+![Venta en el POS: productos, medios de pago, recibido y vuelto](capturas/pos-venta.png)
 
-![Venta en el POS: búsqueda, total, recibido y vuelto](capturas/pos-venta.png)
+![Cierre de turno: ventas por medio de pago y arqueo de caja](capturas/pos-cierre.png)
 
-![Panel de administración: productos de una empresa de prueba](capturas/admin-productos.png)
+<img src="capturas/pos-celular.png" alt="La misma venta en el celular" width="320">
+
+![El tiquete de cada plan: comprobante de venta y factura electrónica](capturas/tiquetes.png)
+
+![Panel del negocio: reporte de ventas por día y por caja](capturas/admin-reporte.png)
+
+![Panel del negocio: catálogo de productos](capturas/admin-productos.png)
+
+![Inicio de sesión del demo, con los datos ya escritos](capturas/pos-login.png)
 
 **Agenda: panel del dueño**
 
@@ -104,16 +113,25 @@ Flash Factu empezó en marzo de 2026, cuando contraté el servidor, compré el d
 
 **Confiabilidad: cinco garantías de idempotencia**
 1. Una factura del POS con el mismo identificador externo no se duplica.
-2. Si una factura ya se envió a la DIAN, **no se vuelve a enviar jamás**.
+2. Si una factura ya se envió a la DIAN, **nunca se reenvía a ciegas**: primero se consulta su estado y solo se envía otra vez si la DIAN responde que no la tiene.
 3. Un XML ya firmado no se vuelve a firmar (escritura única).
 4. Un correo ya intentado no se reenvía.
 5. Cada uso de un token de refresco **revoca el anterior** y emite uno nuevo.
 
 Los errores de negocio de la DIAN no se reintentan; los de red sí, con espera creciente.
 
+**Dos planes sobre el mismo código**
+- El servidor decide el tipo de cada venta al crearla; la caja nunca lo elige. Si el plan cambia en ese instante, la venta se rechaza sin registrar nada y el carrito se conserva.
+- El comprobante interno tiene numeración propia, separada del consecutivo de la DIAN, y **no puede entrar a las colas de facturación**: los procesos que arman el XML y el PDF también lo rechazan.
+- Activar la facturación electrónica exige certificado, datos del software y una resolución vigente. Las ventas anteriores se conservan y nunca se convierten en facturas.
+- Anular una venta pide un motivo, devuelve al inventario exactamente lo que salió y queda en la auditoría. Nada se borra.
+
+**Un demo que se comporta como el producto**
+- El demo público es el mismo código del POS, compilado sin conexión al servidor: es imposible que toque datos reales o la DIAN.
+
 **Seguridad**
 - Claves de la API guardadas solo como hash; el valor real nunca se almacena.
-- Tokens de acceso con vencimiento, refresco rotativo obligatorio, límites de peticiones por ruta de autenticación y separación estricta entre credenciales del panel y del POS.
+- Tokens de acceso con vencimiento, refresco rotativo obligatorio, límites de peticiones por IP y por ruta de autenticación, y separación estricta entre credenciales del panel y del POS.
 - Certificados y claves cifrados; campos sensibles excluidos de logs y respuestas.
 
 **El asistente de IA: las reglas viven en la base, no en el modelo**
@@ -135,15 +153,20 @@ Los errores de negocio de la DIAN no se reintentan; los de red sí, con espera c
 
 ### Pruebas
 
-- Pruebas de **94 reglas** de negocio en SQL, que corren en una base desechable.
-- **20 pruebas de migración** (aplicar, revertir y volver a aplicar cada cambio de esquema).
-- Una prueba de **concurrencia** para el tope atómico.
-- **35 escenarios de conversación** contra el modelo real, para detectar regresiones del asistente.
-- **67 pruebas de la API de los paneles**: permisos, aislamiento entre negocios y sesiones.
+**Facturación y POS**
+- Más de **390 pruebas automáticas** del servidor, el panel y el POS. Unas 50 corren contra un PostgreSQL real, incluida una de ventas simultáneas que comprueba que ningún número se repita.
+- El código único de la factura (CUFE) se compara con los ejemplos del anexo técnico de la DIAN. El XML se valida contra sus esquemas oficiales y la firma se verifica con una herramienta ajena al proyecto.
+
+**Agenda**
+- Más de **100 reglas** de negocio escritas como pruebas en SQL, en una transacción que se revierte.
+- Pruebas de **migración**: aplicar, revertir y volver a aplicar los cambios de esquema en una base desechable.
+- Pruebas de **concurrencia** para el tope atómico.
+- **38 escenarios de conversación** contra el modelo real, para detectar regresiones del asistente.
+- **178 pruebas de la API de los paneles**: permisos, aislamiento entre negocios y sesiones.
 
 ### Tecnologías
 
-Node.js 22 · TypeScript (strict) · Fastify · Prisma · PostgreSQL 16 · pg-boss · React 18 y 19 · Vite · Tailwind · Puppeteer · xmldsigjs · Docker Compose · Caddy · Hetzner · Cloudflare R2 · Resend · n8n · OpenAI · Meta WhatsApp Cloud API
+Node.js 24 · TypeScript (strict) · Fastify · Prisma · PostgreSQL 16 · pg-boss · React 18 y 19 · Vite · Tailwind · Puppeteer · xmldsigjs · Docker Compose · Caddy · Hetzner · Cloudflare R2 · Resend · n8n · OpenAI · Meta WhatsApp Cloud API
 
 ![Node.js](https://img.shields.io/badge/Node.js-43853D?style=for-the-badge&logo=node.js&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
@@ -166,12 +189,12 @@ Diseño de sistemas con requisitos regulatorios, integridad de datos, trabajo as
 
 Two services on one platform:
 
-1. **Colombian e-invoicing (DIAN) and point of sale.** It generates invoices, credit notes and debit notes in the tax authority's UBL 2.1 format, signs them digitally (XAdES-BES), includes the SOAP client to submit them, builds the PDF and emails it. It includes a web POS for cash registers (barcode search, digital scale, three payment methods, shift close with cash count) and an inventory module.
+1. **Colombian e-invoicing (DIAN) and point of sale.** It generates invoices, credit notes and debit notes in the tax authority's UBL 2.1 format, signs them digitally (XAdES-EPES, with the tax authority's signature policy), includes the SOAP client to submit them, builds the PDF and emails it. It includes a web POS for computers, tablets and phones (barcode search, digital scale, cash, cards, Nequi, Bre-B and bank transfer, split payments, shift close with cash count, and printing on 58 and 80 mm paper) and an inventory module. It comes in two plans: with e-invoicing, or a **basic plan** for businesses that are not required to issue e-invoices, which produces an internal sales receipt.
 2. **Agenda: a WhatsApp virtual assistant.** It serves a business's customers (hair salons, barbershops and similar), answers with the business's own information and books, moves and cancels appointments. An AI model writes the replies but **never decides on its own**. It includes a **web panel for the business owner** (chats where the owner can reply directly, the appointment book, alerts for customers waiting for an answer and plan usage) and an **internal panel for my team** (onboarding businesses, plans and quotas, and support).
 
 ### Status
 
-Deployed on my own server since March 2026, with automatic TLS.
+Deployed on my own server since March 2026, with automatic TLS. The basic plan, without e-invoicing, was released in December 2026.
 
 **Under active development:** I am going through the DIAN enablement process and talking with the first customers, refining the product with their feedback.
 
@@ -183,11 +206,19 @@ See the two diagrams in the Spanish section above: the invoicing pipeline (API, 
 
 **Invoicing and POS**
 
-![POS login in demo mode](capturas/pos-login.png)
+![A sale in the POS: products, payment methods, amount received and change](capturas/pos-venta.png)
 
-![A sale in the POS: search, total, amount received and change](capturas/pos-venta.png)
+![Shift close: sales by payment method and cash count](capturas/pos-cierre.png)
 
-![Admin panel: products of a test company](capturas/admin-productos.png)
+<img src="capturas/pos-celular.png" alt="The same sale on a phone" width="320">
+
+![The receipt of each plan: internal sales receipt and electronic invoice](capturas/tiquetes.png)
+
+![Business panel: sales report by day and by register](capturas/admin-reporte.png)
+
+![Business panel: product catalog](capturas/admin-productos.png)
+
+![Demo login, with the credentials already filled in](capturas/pos-login.png)
 
 **Agenda: owner panel**
 
@@ -218,16 +249,25 @@ Flash Factu started in March 2026, when I got the server, bought the domain and 
 
 **Reliability: five idempotency guarantees**
 1. A POS invoice with the same external id is never duplicated.
-2. An invoice already sent to the tax authority is **never sent again**.
+2. An invoice already sent to the tax authority is **never resent blindly**: its status is checked first, and it is only sent again if the authority answers that it does not have it.
 3. An XML that is already signed is never re-signed (write-once).
 4. An email that was already attempted is never resent.
 5. Every use of a refresh token **revokes the previous one** and issues a new one.
 
 Business errors from the tax authority are not retried; network errors are, with growing backoff.
 
+**Two plans on the same code**
+- The server decides the type of each sale when it is created; the register never chooses it. If the plan changes at that moment, the sale is rejected without recording anything and the cart is kept.
+- The internal receipt has its own numbering, separate from the tax invoice sequence, and **cannot enter the invoicing queues**: the workers that build the XML and the PDF reject it too.
+- Turning on e-invoicing requires a certificate, the software credentials and a valid numbering authorization. Earlier sales are kept and never become invoices.
+- Voiding a sale requires a reason, returns to stock exactly what went out and is recorded in the audit log. Nothing is deleted.
+
+**A demo that behaves like the product**
+- The public demo is the same POS code, built with no connection to the server: it cannot touch real data or the tax authority.
+
 **Security**
 - API keys are stored only as hashes; the real key is never stored.
-- Expiring access tokens, mandatory refresh-token rotation, per-route rate limits on authentication, and strict separation between admin and POS credentials.
+- Expiring access tokens, mandatory refresh-token rotation, rate limits per IP and per authentication route, and strict separation between admin and POS credentials.
 - Certificates and keys are encrypted; sensitive fields are excluded from logs and responses.
 
 **The AI assistant: rules live in the database, not in the model**
@@ -249,15 +289,20 @@ Business errors from the tax authority are not retried; network errors are, with
 
 ### Testing
 
-- **94 business-rule tests** in SQL, run against a disposable database.
-- **20 migration tests** (apply, roll back and re-apply every schema change).
-- A **concurrency test** for the atomic quota.
-- **35 conversation scenarios** against the real model to catch assistant regressions.
-- **67 tests for the panels' API**: permissions, isolation between businesses and sessions.
+**Invoicing and POS**
+- More than **390 automated tests** for the server, the admin panel and the POS. About 50 run against a real PostgreSQL, including one with simultaneous sales that checks no number is ever repeated.
+- The invoice's unique code (CUFE) is compared with the examples in the tax authority's technical annex. The XML is validated against the official schemas, and the signature is verified with a tool from outside the project.
+
+**Agenda**
+- More than **100 business rules** written as SQL tests, inside a transaction that is rolled back.
+- **Migration** tests: apply, roll back and re-apply schema changes on a disposable database.
+- **Concurrency** tests for the atomic quota.
+- **38 conversation scenarios** against the real model to catch assistant regressions.
+- **178 tests for the panels' API**: permissions, isolation between businesses and sessions.
 
 ### Tech stack
 
-Node.js 22 · TypeScript (strict) · Fastify · Prisma · PostgreSQL 16 · pg-boss · React 18 and 19 · Vite · Tailwind · Puppeteer · xmldsigjs · Docker Compose · Caddy · Hetzner · Cloudflare R2 · Resend · n8n · OpenAI · Meta WhatsApp Cloud API
+Node.js 24 · TypeScript (strict) · Fastify · Prisma · PostgreSQL 16 · pg-boss · React 18 and 19 · Vite · Tailwind · Puppeteer · xmldsigjs · Docker Compose · Caddy · Hetzner · Cloudflare R2 · Resend · n8n · OpenAI · Meta WhatsApp Cloud API
 
 ![Node.js](https://img.shields.io/badge/Node.js-43853D?style=for-the-badge&logo=node.js&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
